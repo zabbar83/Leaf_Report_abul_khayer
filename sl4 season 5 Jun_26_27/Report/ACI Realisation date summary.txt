@@ -1,0 +1,35 @@
+select
+        fa.area_id areaId,
+        fa.area_name areaName,
+        fa.zone_id zoneId,
+        fa.zone_name zoneName,
+        fa.sub_area_id subAreaId,
+        fa.sub_area_name subAreaName,
+        SUM(CASE
+                WHEN flm.farmer_loan_request_id is not null and flm.loan_amount > 0
+                    THEN flm.loan_amount
+                ELSE 0
+            END) AS totalLoan,
+        ABS(
+                SUM(CASE
+                        WHEN flm.loan_date=:todayRealized and flm.loan_amount < 0
+                            THEN flm.loan_amount
+                        ELSE 0
+                    END)
+        )AS todayRealized,
+        ABS(
+                SUM(CASE
+                        WHEN flm.loan_amount < 0
+                            THEN flm.loan_amount
+                        ELSE 0
+                    END)
+        )AS toDateRealized,
+        SUM(flm.loan_amount) balance
+from    farmer_agreement fa
+join    farmer_loan_main flm on fa.id = flm.farmer_agreement_id
+where   fa.season_id=:seasonId
+and     fa.area_id=:areaId
+and     (:zoneId=0 or fa.zone_id=:zoneId)
+and     (:subAreaId=0 or fa.sub_area_id=:subAreaId)
+group   by fa.area_id, fa.area_name, fa.zone_id, fa.zone_name, fa.sub_area_id, fa.sub_area_name
+order   by fa.area_id, fa.zone_id, fa.sub_area_id
